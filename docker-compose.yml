@@ -1,0 +1,39 @@
+services:
+  app_rails: &app_rails
+    build:
+      dockerfile: Dockerfile.development
+    volumes:
+      - ./:/rails
+      - bundle_gi:/usr/local/bundle
+    environment:
+      - HOME=/rails
+      - DATABASE_USERNAME=postgres
+      - DATABASE_HOST=postgres
+      - DATABASE_PASSWORD=postgres
+    depends_on:
+      - postgres
+
+  runner_rails:
+    <<: *app_rails
+
+  webserver_rails:
+    <<: *app_rails
+    ports:
+      - 3000:3000
+
+  postgres:
+    image: postgres:18.2-bookworm
+    volumes:
+      - postgres_gi_18_2:/var/lib/postgresql/18/docker
+    environment:
+      - PSQL_HISTFILE=/root/log/.psql_history
+      - POSTGRES_PASSWORD=postgres
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: pg_isready -U ${DATABASE_ROOT_USER:-postgres} -h 127.0.0.1
+      interval: 5s
+
+volumes:
+  bundle_gi:
+  postgres_gi_18_2:

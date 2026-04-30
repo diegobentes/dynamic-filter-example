@@ -1,0 +1,106 @@
+FROM ruby:4.0.3-slim-bookworm
+
+# make sure we're using the same bundler version from `Gemfile.lock`
+# TODO: can we get this automatically from the `Gemfile.lock`?
+ENV BUNDLER_VERSION=2.5.23
+
+# This sets the environment variable DEBIAN_FRONTEND that
+# all subsequent commands will see in their environments.
+# This particular variable tells the `apt-get` command
+# to run in a non-iteractive way, so we don't have to provide
+# user input when using `apt-get`
+ENV DEBIAN_FRONTEND noninteractive
+
+# RUN does a few things. First, it runs the command given to it inside the
+# container being built that will result in the image.  Second, however, it
+# creates a "layer", which is essentially a cache of the current state of the
+# image being built. That means, if we change something AFTER this RUN
+# directive, this directive won't be re-executed—docker will pull the layer from
+# a cache.
+#
+# This particular RUN directive is first because of what it does. It sets up the
+# system software that's needed for everything else. `apt-get` update refreshes
+# the local cache of what software is available to install and then `apt-get
+# install` pulls down packages and installs them.
+RUN apt-get update -q \
+  && apt-get install -qy \
+  autoconf \
+  build-essential \
+  cmake \
+  curl \
+  g++ \
+  gcc \
+  git \
+  gnupg2 \
+  libffi-dev \
+  libgconf-2-4 \
+  libgdbm-dev \
+  liblzma-dev \
+  libncurses5-dev \
+  libreadline-dev \
+  libssl-dev \
+  libxml2-dev \
+  libxslt-dev \
+  libyaml-dev \
+  locales \
+  make \
+  patch \
+  pkg-config \
+  software-properties-common \
+  tzdata \
+  wget \
+  zip \
+  vim \
+  zlib1g-dev \
+  && apt-get clean -y \
+  && rm -rf /var/cache/debconf/* /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+ENV EDITOR=vim
+
+# In order to use Postgres 18, we have to add their package repo to install it
+# from there.
+RUN wget --quiet -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | apt-key add - \
+  && echo "deb http://apt.postgresql.org/pub/repos/apt/ `lsb_release -cs`-pgdg main" | tee  /etc/apt/sources.list.d/pgdg.list \
+  && apt-get update -q \
+  && apt-get install -qy \
+  libpq-dev \
+  postgresql-client-18 \
+  && apt-get clean -y \
+  && rm -rf /var/cache/debconf/* /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# Node.js (pinned) for JS tooling (OpenSpec, pnpm, yarn). Official tarball avoids drift from apt repos.
+ARG NODE_VERSION=24.15.0
+RUN ARCH=$(dpkg --print-architecture) \
+  && case "$ARCH" in amd64) NODE_ARCH=x64;; arm64) NODE_ARCH=arm64;; *) echo "unsupported arch: $ARCH" && exit 1;; esac \
+  && curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" \
+  | tar -xJ --strip-components=1 -C /usr/local \
+  && npm install --global yarn \
+  && corepack enable \
+  && corepack prepare pnpm@latest --activate
+
+# This sets up the time zone to be America/Sao_Paulo
+# This should not have any bearing on the localization or internationalization
+# of your Rails app.
+RUN ln -s -f /usr/share/zoneinfo/America/Sao_Paulo /etc/localtime
+
+# This configures RubyGems to not install documentation,
+# which will speed up gem installs.
+RUN echo "gem: --no-document" >> ~/.gemrc
+
+# make sure we're using the same bundler version from `Gemfile.lock`
+RUN gem install bundler
+
+RUN gem update --system
+
+WORKDIR /rails
+
+# Workaround for 'fatal: detected dubious ownership in repository'.
+#   For more info see:
+#   https://gitlab.com/gitlab-org/gitlab-runner/-/issues/30848
+RUN git config --global --add safe.directory '*'
+
+RUN useradd -m -u 1000 ruby
+
+RUN chown -R ruby:ruby /usr/local/bundle/
+
+RUN mkdir /home/ruby/.ssh
