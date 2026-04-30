@@ -74,3 +74,4 @@ interaction:
 provision:
   - dip compose build
   - dip bundle install
+  - dip rails db:seed
