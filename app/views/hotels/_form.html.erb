@@ -1,0 +1,50 @@
+<%= form_with model: hotel, class: "form" do |f| %>
+  <% if hotel.errors.any? %>
+    <div class="form-errors">
+      <h3><%= hotel.errors.count %> erro(s) encontrado(s):</h3>
+      <ul>
+        <% hotel.errors.each do |error| %>
+          <li><%= error.full_message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="form-group">
+    <%= f.label :name, "Nome do Hotel" %>
+    <%= f.text_field :name, class: "form-control", placeholder: "Ex: Grand Hotel Lisboa" %>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <%= f.label :stars, "Categoria (estrelas)" %>
+      <%= f.select :stars, (1..5).map { |n| ["#{n} estrela#{n > 1 ? 's' : ''}", n] },
+          { include_blank: "Selecione..." }, class: "form-control" %>
+    </div>
+    <div class="form-group">
+      <%= f.label :phone, "Telefone" %>
+      <%= f.text_field :phone, class: "form-control", placeholder: "(11) 99999-9999" %>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <%= f.label :address, "Endereço" %>
+    <%= f.text_field :address, class: "form-control", placeholder: "Rua, número, complemento" %>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <%= f.label :city, "Cidade" %>
+      <%= f.text_field :city, class: "form-control", placeholder: "São Paulo" %>
+    </div>
+    <div class="form-group form-group-sm">
+      <%= f.label :state, "UF" %>
+      <%= f.text_field :state, class: "form-control", placeholder: "SP", maxlength: 2 %>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <%= f.submit hotel.persisted? ? "Salvar Alterações" : "Criar Hotel", class: "btn btn-primary" %>
+    <%= link_to "Cancelar", hotel.persisted? ? hotel : hotels_path, class: "btn btn-secondary" %>
+  </div>
+<% end %>

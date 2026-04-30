@@ -1,0 +1,54 @@
+<% content_for :title, @hotel.name %>
+
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">
+      <%= link_to "Hotéis", hotels_path %> › <%= @hotel.name %>
+    </div>
+    <h1><%= @hotel.name %></h1>
+  </div>
+  <div class="header-actions">
+    <%= link_to "Editar", edit_hotel_path(@hotel), class: "btn btn-secondary" %>
+    <%= button_to "Remover", @hotel, method: :delete, class: "btn btn-danger",
+        form: { data: { turbo_confirm: "Remover hotel #{@hotel.name}?" } } %>
+  </div>
+</div>
+
+<div class="detail-grid">
+  <div class="detail-section">
+    <h2>Informações</h2>
+    <dl class="detail-list">
+      <% if @hotel.stars %>
+        <dt>Categoria</dt>
+        <dd class="stars"><%= "★" * @hotel.stars %><%= "☆" * (5 - @hotel.stars) %></dd>
+      <% end %>
+      <% if @hotel.address.present? %>
+        <dt>Endereço</dt>
+        <dd><%= @hotel.address %></dd>
+      <% end %>
+      <% if @hotel.city.present? %>
+        <dt>Cidade</dt>
+        <dd><%= [@hotel.city, @hotel.state].compact.join(" - ") %></dd>
+      <% end %>
+      <% if @hotel.phone.present? %>
+        <dt>Telefone</dt>
+        <dd><%= @hotel.phone %></dd>
+      <% end %>
+    </dl>
+  </div>
+
+  <div class="detail-section">
+    <div class="section-header">
+      <h2>Quartos <span class="badge"><%= @hotel.rooms.count %></span></h2>
+      <%= link_to "Gerenciar Quartos", hotel_rooms_path(@hotel), class: "btn btn-sm btn-secondary" %>
+    </div>
+  </div>
+
+  <div class="detail-section">
+    <div class="section-header">
+      <h2>Reservas <span class="badge"><%= @hotel.reservations.count %></span></h2>
+      <%= link_to "Ver Reservas", hotel_reservations_path(@hotel), class: "btn btn-sm btn-secondary" %>
+      <%= link_to "Nova Reserva", new_hotel_reservation_path(@hotel), class: "btn btn-sm btn-primary" %>
+    </div>
+  </div>
+</div>

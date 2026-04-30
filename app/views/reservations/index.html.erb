@@ -1,0 +1,110 @@
+<% content_for :title, "Reservas — #{@hotel.name}" %>
+
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">
+      <%= link_to "Hotéis", hotels_path %> › <%= link_to @hotel.name, @hotel %> › Reservas
+    </div>
+    <h1>Reservas</h1>
+  </div>
+  <%= link_to "Nova Reserva", new_hotel_reservation_path(@hotel), class: "btn btn-primary" %>
+</div>
+
+<%# ── Filter Form ── %>
+<%= form_with url: hotel_reservations_path(@hotel), method: :get,
+    data: { controller: "filter-form", turbo_action: "advance" },
+    class: "filter-panel" do |f| %>
+  <div class="filter-row">
+    <div class="filter-group">
+      <%= label_tag :status, "Status" %>
+      <%= select_tag :status,
+          options_for_select(
+            [["Todos", ""]] + Reservation::STATUSES.map { |s| [s.humanize, s] },
+            params[:status]
+          ),
+          class: "form-control form-control-sm",
+          data: { action: "change->filter-form#filter" } %>
+    </div>
+    <div class="filter-group">
+      <%= label_tag "check_in[gte]", "Check-in (de)" %>
+      <%= date_field_tag "check_in[gte]", params.dig(:check_in, :gte),
+          class: "form-control form-control-sm",
+          data: { action: "change->filter-form#filter" } %>
+    </div>
+    <div class="filter-group">
+      <%= label_tag "check_in[lte]", "Check-in (até)" %>
+      <%= date_field_tag "check_in[lte]", params.dig(:check_in, :lte),
+          class: "form-control form-control-sm",
+          data: { action: "change->filter-form#filter" } %>
+    </div>
+    <div class="filter-group">
+      <%= label_tag "check_out[gte]", "Check-out (de)" %>
+      <%= date_field_tag "check_out[gte]", params.dig(:check_out, :gte),
+          class: "form-control form-control-sm",
+          data: { action: "change->filter-form#filter" } %>
+    </div>
+    <div class="filter-group">
+      <%= label_tag "check_out[lte]", "Check-out (até)" %>
+      <%= date_field_tag "check_out[lte]", params.dig(:check_out, :lte),
+          class: "form-control form-control-sm",
+          data: { action: "change->filter-form#filter" } %>
+    </div>
+    <div class="filter-group filter-group-actions">
+      <label>&nbsp;</label>
+      <div class="filter-actions">
+        <%= f.submit "Filtrar", class: "btn btn-sm btn-primary" %>
+        <%= link_to "Limpar", hotel_reservations_path(@hotel), class: "btn btn-sm btn-secondary" %>
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<%# ── Results ── %>
+<% if @reservations.any? %>
+  <div class="results-meta">
+    <%= @pagy&.count %> reserva(s) encontrada(s)
+  </div>
+
+  <table class="table">
+    <thead>
+      <tr>
+        <th><%= sort_link("#", "id") %></th>
+        <th><%= sort_link("Check-in", "check_in") %></th>
+        <th><%= sort_link("Check-out", "check_out") %></th>
+        <th>Noites</th>
+        <th>Quartos</th>
+        <th>Hóspedes</th>
+        <th>Total</th>
+        <th><%= sort_link("Status", "status") %></th>
+        <th class="actions-col">Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @reservations.each do |r| %>
+        <tr>
+          <td><%= r.id %></td>
+          <td><%= r.check_in.strftime("%d/%m/%Y") %></td>
+          <td><%= r.check_out.strftime("%d/%m/%Y") %></td>
+          <td><%= r.nights %></td>
+          <td><%= r.rooms.size %></td>
+          <td><%= r.guests.size %></td>
+          <td><%= number_to_currency(r.total_price, unit: "R$", separator: ",", delimiter: ".") %></td>
+          <td><span class="status-badge status-<%= r.status %>"><%= r.status_label %></span></td>
+          <td class="actions">
+            <%= link_to "Ver", hotel_reservation_path(@hotel, r), class: "btn btn-sm btn-secondary" %>
+            <%= link_to "Editar", edit_hotel_reservation_path(@hotel, r), class: "btn btn-sm" %>
+            <%= button_to "×", hotel_reservation_path(@hotel, r), method: :delete, class: "btn btn-sm btn-danger",
+                form: { data: { turbo_confirm: "Remover reserva ##{r.id}?" } } %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+
+  <%= pagy_simple_nav(@pagy) %>
+<% else %>
+  <div class="empty-state">
+    <p>Nenhuma reserva encontrada.</p>
+    <%= link_to "Criar reserva", new_hotel_reservation_path(@hotel), class: "btn btn-primary" %>
+  </div>
+<% end %>

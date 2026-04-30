@@ -1,0 +1,100 @@
+<% content_for :title, "Hotéis" %>
+
+<div class="page-header">
+  <h1>Hotéis</h1>
+  <%= link_to "Novo Hotel", new_hotel_path, class: "btn btn-primary" %>
+</div>
+
+<%# ── Filter Form ── %>
+<%= form_with url: hotels_path, method: :get,
+    data: { controller: "filter-form", turbo_action: "advance" },
+    class: "filter-panel" do |f| %>
+  <div class="filter-row">
+    <div class="filter-group">
+      <%= label_tag :name, "Nome" %>
+      <%= text_field_tag :name, params[:name], class: "form-control form-control-sm",
+          placeholder: "Buscar por nome…",
+          data: { action: "input->filter-form#search" } %>
+    </div>
+    <div class="filter-group">
+      <%= label_tag :city, "Cidade" %>
+      <%= text_field_tag :city, params[:city], class: "form-control form-control-sm",
+          placeholder: "Ex: São Paulo",
+          data: { action: "input->filter-form#search" } %>
+    </div>
+    <div class="filter-group filter-group-xs">
+      <%= label_tag :state, "UF" %>
+      <%= text_field_tag :state, params[:state], class: "form-control form-control-sm",
+          placeholder: "SP", maxlength: 2,
+          data: { action: "input->filter-form#search" } %>
+    </div>
+    <div class="filter-group filter-group-xs">
+      <%= label_tag "stars[eq]", "Estrelas" %>
+      <%= select_tag "stars[eq]",
+          options_for_select([["Todas", ""], ["⭐ 1", 1], ["⭐⭐ 2", 2], ["⭐⭐⭐ 3", 3], ["⭐⭐⭐⭐ 4", 4], ["⭐⭐⭐⭐⭐ 5", 5]],
+            params.dig(:stars, :eq)),
+          class: "form-control form-control-sm",
+          data: { action: "change->filter-form#filter" } %>
+    </div>
+    <div class="filter-group filter-group-actions">
+      <label>&nbsp;</label>
+      <div class="filter-actions">
+        <%= f.submit "Filtrar", class: "btn btn-sm btn-primary" %>
+        <%= link_to "Limpar", hotels_path, class: "btn btn-sm btn-secondary",
+            data: { action: "click->filter-form#clear", turbo_action: "advance" } %>
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<%# ── Results ── %>
+<% if @hotels.any? %>
+  <div class="results-meta">
+    <%= @pagy ? "#{@pagy.count} hotel(is) encontrado(s)" : "" %>
+  </div>
+
+  <table class="table">
+    <thead>
+      <tr>
+        <th><%= sort_link("Nome", "name") %></th>
+        <th><%= sort_link("Cidade", "city") %></th>
+        <th>UF</th>
+        <th><%= sort_link("Estrelas", "stars") %></th>
+        <th>Quartos</th>
+        <th>Reservas</th>
+        <th class="actions-col">Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @hotels.each do |hotel| %>
+        <tr>
+          <td><strong><%= hotel.name %></strong></td>
+          <td><%= hotel.city %></td>
+          <td><%= hotel.state %></td>
+          <td>
+            <% if hotel.stars %>
+              <span class="stars-sm"><%= "★" * hotel.stars %></span>
+            <% end %>
+          </td>
+          <td><%= hotel.rooms.size %></td>
+          <td><%= hotel.reservations.size %></td>
+          <td class="actions">
+            <%= link_to "Ver", hotel, class: "btn btn-sm btn-secondary" %>
+            <%= link_to "Quartos", hotel_rooms_path(hotel), class: "btn btn-sm btn-secondary" %>
+            <%= link_to "Reservas", hotel_reservations_path(hotel), class: "btn btn-sm btn-secondary" %>
+            <%= link_to "Editar", edit_hotel_path(hotel), class: "btn btn-sm" %>
+            <%= button_to "×", hotel, method: :delete, class: "btn btn-sm btn-danger",
+                form: { data: { turbo_confirm: "Remover hotel #{hotel.name}?" } } %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+
+  <%= pagy_simple_nav(@pagy) %>
+<% else %>
+  <div class="empty-state">
+    <p>Nenhum hotel encontrado.</p>
+    <%= link_to "Cadastrar hotel", new_hotel_path, class: "btn btn-primary" %>
+  </div>
+<% end %>

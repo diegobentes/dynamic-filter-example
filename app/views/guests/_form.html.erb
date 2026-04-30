@@ -1,0 +1,61 @@
+<%= form_with model: [hotel, reservation, guest], class: "form" do |f| %>
+  <% if guest.errors.any? %>
+    <div class="form-errors">
+      <h3><%= guest.errors.count %> erro(s):</h3>
+      <ul>
+        <% guest.errors.each do |error| %>
+          <li><%= error.full_message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="form-group">
+    <%= f.label :name, "Nome completo" %>
+    <%= f.text_field :name, class: "form-control", placeholder: "João da Silva" %>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group">
+      <%= f.label :email, "E-mail" %>
+      <%= f.email_field :email, class: "form-control", placeholder: "joao@email.com" %>
+    </div>
+    <div class="form-group">
+      <%= f.label :phone, "Telefone" %>
+      <%= f.text_field :phone, class: "form-control", placeholder: "(11) 99999-9999" %>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <div class="form-group form-group-sm">
+      <%= f.label :document_type, "Tipo de documento" %>
+      <%= f.select :document_type,
+          Guest::DOCUMENT_TYPES.map { |t| [t.upcase, t] },
+          { include_blank: "Selecione..." }, class: "form-control" %>
+    </div>
+    <div class="form-group">
+      <%= f.label :document, "Número do documento" %>
+      <%= f.text_field :document, class: "form-control", placeholder: "000.000.000-00" %>
+    </div>
+  </div>
+
+  <% if reservation.rooms.any? %>
+    <div class="form-group">
+      <label for="room_id">Quarto (distribuição)</label>
+      <select name="room_id" id="room_id" class="form-control">
+        <option value="">Sem quarto atribuído</option>
+        <% reservation.rooms.each do |room| %>
+          <option value="<%= room.id %>" <%= "selected" if guest.rooms.include?(room) %>>
+            Quarto <%= room.number %> — <%= room.type_label %> (até <%= room.capacity %> pessoa<%= "s" if room.capacity > 1 %>)
+          </option>
+        <% end %>
+      </select>
+      <span class="form-hint">Distribua o hóspede em um dos quartos da reserva</span>
+    </div>
+  <% end %>
+
+  <div class="form-actions">
+    <%= f.submit guest.persisted? ? "Salvar Alterações" : "Adicionar Hóspede", class: "btn btn-primary" %>
+    <%= link_to "Cancelar", hotel_reservation_path(hotel, reservation), class: "btn btn-secondary" %>
+  </div>
+<% end %>

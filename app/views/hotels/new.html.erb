@@ -1,0 +1,12 @@
+<% content_for :title, "Novo Hotel" %>
+
+<div class="page-header">
+  <div>
+    <div class="breadcrumb"><%= link_to "Hotéis", hotels_path %> › Novo</div>
+    <h1>Novo Hotel</h1>
+  </div>
+</div>
+
+<div class="form-container">
+  <%= render "form", hotel: @hotel %>
+</div>

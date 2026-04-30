@@ -1,0 +1,86 @@
+<%= form_with model: [hotel, reservation], class: "form",
+    data: { controller: "reservation-form",
+            reservation_form_price_per_night_value: available_rooms.map { |r| [r.id, r.price_per_night.to_f] }.to_h.to_json } do |f| %>
+  <% if reservation.errors.any? %>
+    <div class="form-errors">
+      <h3><%= reservation.errors.count %> erro(s):</h3>
+      <ul>
+        <% reservation.errors.each do |error| %>
+          <li><%= error.full_message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="form-row">
+    <div class="form-group">
+      <%= f.label :check_in, "Check-in" %>
+      <%= f.date_field :check_in, class: "form-control",
+          data: { reservation_form_target: "checkIn", action: "change->reservation-form#calculate" } %>
+    </div>
+    <div class="form-group">
+      <%= f.label :check_out, "Check-out" %>
+      <%= f.date_field :check_out, class: "form-control",
+          data: { reservation_form_target: "checkOut", action: "change->reservation-form#calculate" } %>
+    </div>
+    <div class="form-group form-group-sm">
+      <%= f.label :status, "Status" %>
+      <%= f.select :status,
+          Reservation::STATUSES.map { |s| [I18n.t("reservation_statuses.#{s}", default: s.humanize), s] },
+          {}, class: "form-control" %>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <%= f.label :notes, "Observações" %>
+    <%= f.text_area :notes, class: "form-control", rows: 2, placeholder: "Pedidos especiais, preferências..." %>
+  </div>
+
+  <% if available_rooms.any? %>
+    <div class="form-section">
+      <h3>Quartos</h3>
+      <p class="form-hint">Selecione os quartos para essa reserva</p>
+
+      <div class="room-selector">
+        <% available_rooms.each do |room| %>
+          <label class="room-option" data-controller="room-option">
+            <input type="checkbox" name="room_ids[]" value="<%= room.id %>"
+              class="room-checkbox"
+              data-action="change->reservation-form#calculate"
+              data-reservation-form-target="roomCheckbox"
+              data-price="<%= room.price_per_night %>"
+              <%= "checked" if reservation.rooms.include?(room) %> />
+            <div class="room-option-content">
+              <div class="room-option-header">
+                <strong>Quarto <%= room.number %></strong>
+                <span class="badge badge-type"><%= room.type_label %></span>
+                <span class="room-price"><%= number_to_currency(room.price_per_night, unit: "R$", separator: ",", delimiter: ".") %>/noite</span>
+              </div>
+              <div class="room-option-meta">
+                <%= room.capacity %> pessoa<%= "s" if room.capacity > 1 %>
+                <% if room.description.present? %> · <%= truncate(room.description, length: 60) %><% end %>
+              </div>
+            </div>
+          </label>
+        <% end %>
+      </div>
+
+      <div class="price-summary" data-reservation-form-target="summary">
+        <span class="price-label">Total estimado:</span>
+        <span class="price-value" data-reservation-form-target="totalPrice">R$ 0,00</span>
+        <span class="price-nights" data-reservation-form-target="nightsLabel"></span>
+      </div>
+    </div>
+  <% else %>
+    <div class="form-section">
+      <div class="empty-state-inline">
+        <p>Nenhum quarto cadastrado neste hotel. <%= link_to "Adicionar quartos", new_hotel_room_path(hotel) %></p>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="form-actions">
+    <%= f.submit reservation.persisted? ? "Salvar Alterações" : "Criar Reserva", class: "btn btn-primary" %>
+    <%= link_to "Cancelar", reservation.persisted? ? hotel_reservation_path(hotel, reservation) : hotel_reservations_path(hotel), class: "btn btn-secondary" %>
+  </div>
+<% end %>

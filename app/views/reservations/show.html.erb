@@ -1,0 +1,102 @@
+<% content_for :title, "Reserva ##{@reservation.id} — #{@hotel.name}" %>
+
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">
+      <%= link_to "Hotéis", hotels_path %> ›
+      <%= link_to @hotel.name, @hotel %> ›
+      <%= link_to "Reservas", hotel_reservations_path(@hotel) %> › #<%= @reservation.id %>
+    </div>
+    <h1>Reserva #<%= @reservation.id %></h1>
+  </div>
+  <div class="header-actions">
+    <span class="status-badge status-<%= @reservation.status %>"><%= @reservation.status_label %></span>
+    <%= link_to "Editar", edit_hotel_reservation_path(@hotel, @reservation), class: "btn btn-secondary" %>
+    <%= button_to "Remover", hotel_reservation_path(@hotel, @reservation), method: :delete, class: "btn btn-danger",
+        form: { data: { turbo_confirm: "Remover reserva ##{@reservation.id}?" } } %>
+  </div>
+</div>
+
+<div class="detail-grid">
+  <div class="detail-section">
+    <h2>Período</h2>
+    <dl class="detail-list">
+      <dt>Check-in</dt>
+      <dd><%= @reservation.check_in.strftime("%d/%m/%Y") %></dd>
+      <dt>Check-out</dt>
+      <dd><%= @reservation.check_out.strftime("%d/%m/%Y") %></dd>
+      <dt>Duração</dt>
+      <dd><%= @reservation.nights %> noite<%= "s" if @reservation.nights != 1 %></dd>
+      <dt>Total estimado</dt>
+      <dd class="price-total"><%= number_to_currency(@reservation.total_price, unit: "R$", separator: ",", delimiter: ".") %></dd>
+    </dl>
+    <% if @reservation.notes.present? %>
+      <p class="notes"><strong>Observações:</strong> <%= @reservation.notes %></p>
+    <% end %>
+  </div>
+
+  <div class="detail-section">
+    <div class="section-header">
+      <h2>Quartos <span class="badge"><%= @reservation.rooms.count %></span></h2>
+    </div>
+    <% if @reservation.rooms.any? %>
+      <div class="room-list">
+        <% @reservation.rooms.each do |room| %>
+          <div class="room-item">
+            <div class="room-info">
+              <strong>Quarto <%= room.number %></strong>
+              <span class="badge badge-type"><%= room.type_label %></span>
+            </div>
+            <div class="room-meta">
+              <%= room.capacity %> pessoa<%= "s" if room.capacity > 1 %> •
+              <%= number_to_currency(room.price_per_night, unit: "R$", separator: ",", delimiter: ".") %>/noite
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="text-muted">Nenhum quarto selecionado.</p>
+    <% end %>
+  </div>
+
+  <div class="detail-section">
+    <div class="section-header">
+      <h2>Hóspedes <span class="badge"><%= @reservation.guests.count %></span></h2>
+      <%= link_to "Adicionar Hóspede", new_hotel_reservation_guest_path(@hotel, @reservation), class: "btn btn-sm btn-primary" %>
+    </div>
+
+    <% if @reservation.guests.any? %>
+      <div class="guest-list">
+        <% @reservation.guests.each do |guest| %>
+          <div class="guest-item">
+            <div class="guest-info">
+              <strong><%= guest.name %></strong>
+              <% if guest.email.present? %>
+                <span class="text-muted"><%= guest.email %></span>
+              <% end %>
+            </div>
+            <div class="guest-room-assignment">
+              <% assigned = guest.assigned_room %>
+              <% if assigned %>
+                <span class="badge badge-room">Quarto <%= assigned.number %></span>
+              <% else %>
+                <span class="text-muted">Sem quarto</span>
+              <% end %>
+            </div>
+            <div class="guest-actions">
+              <%= link_to "Editar", edit_hotel_reservation_guest_path(@hotel, @reservation, guest), class: "btn btn-sm" %>
+              <%= button_to "Remover", hotel_reservation_guest_path(@hotel, @reservation, guest),
+                  method: :delete, class: "btn btn-sm btn-danger",
+                  form: { data: { turbo_confirm: "Remover hóspede #{guest.name}?" } } %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="empty-state-inline">
+        <p>Nenhum hóspede adicionado.</p>
+        <%= link_to "Adicionar hóspede", new_hotel_reservation_guest_path(@hotel, @reservation), class: "btn btn-sm btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+</div>

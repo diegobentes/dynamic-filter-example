@@ -1,0 +1,15 @@
+<% content_for :title, "Editar #{@hotel.name}" %>
+
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">
+      <%= link_to "Hotéis", hotels_path %> ›
+      <%= link_to @hotel.name, @hotel %> › Editar
+    </div>
+    <h1>Editar Hotel</h1>
+  </div>
+</div>
+
+<div class="form-container">
+  <%= render "form", hotel: @hotel %>
+</div>

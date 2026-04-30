@@ -1,0 +1,101 @@
+<% content_for :title, "Quartos — #{@hotel.name}" %>
+
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">
+      <%= link_to "Hotéis", hotels_path %> › <%= link_to @hotel.name, @hotel %> › Quartos
+    </div>
+    <h1>Quartos</h1>
+  </div>
+  <%= link_to "Novo Quarto", new_hotel_room_path(@hotel), class: "btn btn-primary" %>
+</div>
+
+<%# ── Filter Form ── %>
+<%= form_with url: hotel_rooms_path(@hotel), method: :get,
+    data: { controller: "filter-form", turbo_action: "advance" },
+    class: "filter-panel" do |f| %>
+  <div class="filter-row">
+    <div class="filter-group filter-group-xs">
+      <%= label_tag :number, "Número" %>
+      <%= text_field_tag :number, params[:number], class: "form-control form-control-sm",
+          placeholder: "101…",
+          data: { action: "input->filter-form#search" } %>
+    </div>
+    <div class="filter-group">
+      <%= label_tag :room_type, "Tipo" %>
+      <%= select_tag :room_type,
+          options_for_select([["Todos", ""], ["Single", "single"], ["Double", "double"], ["Triple", "triple"], ["Suite", "suite"]],
+            params[:room_type]),
+          class: "form-control form-control-sm",
+          data: { action: "change->filter-form#filter" } %>
+    </div>
+    <div class="filter-group">
+      <%= label_tag "capacity[gte]", "Capacidade (mín.)" %>
+      <%= number_field_tag "capacity[gte]", params.dig(:capacity, :gte),
+          class: "form-control form-control-sm", min: 1, placeholder: "1",
+          data: { action: "input->filter-form#search" } %>
+    </div>
+    <div class="filter-group">
+      <%= label_tag "price_per_night[gte]", "Diária (mín. R$)" %>
+      <%= number_field_tag "price_per_night[gte]", params.dig(:price_per_night, :gte),
+          class: "form-control form-control-sm", min: 0, step: "0.01", placeholder: "0",
+          data: { action: "input->filter-form#search" } %>
+    </div>
+    <div class="filter-group">
+      <%= label_tag "price_per_night[lte]", "Diária (máx. R$)" %>
+      <%= number_field_tag "price_per_night[lte]", params.dig(:price_per_night, :lte),
+          class: "form-control form-control-sm", min: 0, step: "0.01", placeholder: "∞",
+          data: { action: "input->filter-form#search" } %>
+    </div>
+    <div class="filter-group filter-group-actions">
+      <label>&nbsp;</label>
+      <div class="filter-actions">
+        <%= f.submit "Filtrar", class: "btn btn-sm btn-primary" %>
+        <%= link_to "Limpar", hotel_rooms_path(@hotel), class: "btn btn-sm btn-secondary" %>
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<%# ── Results ── %>
+<% if @rooms.any? %>
+  <div class="results-meta">
+    <%= @pagy&.count %> quarto(s) encontrado(s)
+  </div>
+
+  <table class="table">
+    <thead>
+      <tr>
+        <th><%= sort_link("Número", "number") %></th>
+        <th><%= sort_link("Tipo", "room_type") %></th>
+        <th><%= sort_link("Capacidade", "capacity") %></th>
+        <th><%= sort_link("Diária", "price_per_night") %></th>
+        <th>Descrição</th>
+        <th class="actions-col">Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @rooms.each do |room| %>
+        <tr>
+          <td><strong><%= room.number %></strong></td>
+          <td><span class="badge badge-type"><%= room.type_label %></span></td>
+          <td><%= room.capacity %> pessoa<%= "s" if room.capacity > 1 %></td>
+          <td><%= number_to_currency(room.price_per_night, unit: "R$", separator: ",", delimiter: ".") %></td>
+          <td class="text-muted"><%= truncate(room.description, length: 50) %></td>
+          <td class="actions">
+            <%= link_to "Editar", edit_hotel_room_path(@hotel, room), class: "btn btn-sm" %>
+            <%= button_to "×", hotel_room_path(@hotel, room), method: :delete, class: "btn btn-sm btn-danger",
+                form: { data: { turbo_confirm: "Remover quarto #{room.number}?" } } %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+
+  <%= pagy_simple_nav(@pagy) %>
+<% else %>
+  <div class="empty-state">
+    <p>Nenhum quarto encontrado.</p>
+    <%= link_to "Adicionar quarto", new_hotel_room_path(@hotel), class: "btn btn-primary" %>
+  </div>
+<% end %>

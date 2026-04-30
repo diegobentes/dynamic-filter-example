@@ -1,0 +1,109 @@
+<% content_for :title, "Hóspedes — Reserva ##{@reservation.id}" %>
+
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">
+      <%= link_to "Hotéis", hotels_path %> ›
+      <%= link_to @hotel.name, @hotel %> ›
+      <%= link_to "Reservas", hotel_reservations_path(@hotel) %> ›
+      <%= link_to "##{@reservation.id}", hotel_reservation_path(@hotel, @reservation) %> ›
+      Hóspedes
+    </div>
+    <h1>Hóspedes</h1>
+  </div>
+  <%= link_to "Adicionar Hóspede", new_hotel_reservation_guest_path(@hotel, @reservation), class: "btn btn-primary" %>
+</div>
+
+<%# ── Filter Form ── %>
+<%= form_with url: hotel_reservation_guests_path(@hotel, @reservation), method: :get,
+    data: { controller: "filter-form", turbo_action: "advance" },
+    class: "filter-panel" do |f| %>
+  <div class="filter-row">
+    <div class="filter-group">
+      <%= label_tag :name, "Nome" %>
+      <%= text_field_tag :name, params[:name], class: "form-control form-control-sm",
+          placeholder: "Buscar por nome…",
+          data: { action: "input->filter-form#search" } %>
+    </div>
+    <div class="filter-group">
+      <%= label_tag :email, "E-mail" %>
+      <%= text_field_tag :email, params[:email], class: "form-control form-control-sm",
+          placeholder: "Buscar por e-mail…",
+          data: { action: "input->filter-form#search" } %>
+    </div>
+    <div class="filter-group">
+      <%= label_tag :document_type, "Documento" %>
+      <%= select_tag :document_type,
+          options_for_select(
+            [["Todos", ""]] + Guest::DOCUMENT_TYPES.map { |t| [t.upcase, t] },
+            params[:document_type]
+          ),
+          class: "form-control form-control-sm",
+          data: { action: "change->filter-form#filter" } %>
+    </div>
+    <div class="filter-group filter-group-actions">
+      <label>&nbsp;</label>
+      <div class="filter-actions">
+        <%= f.submit "Filtrar", class: "btn btn-sm btn-primary" %>
+        <%= link_to "Limpar", hotel_reservation_guests_path(@hotel, @reservation), class: "btn btn-sm btn-secondary" %>
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<%# ── Results ── %>
+<% if @guests.any? %>
+  <div class="results-meta">
+    <%= @pagy&.count %> hóspede(s) encontrado(s)
+  </div>
+
+  <table class="table">
+    <thead>
+      <tr>
+        <th><%= sort_link("Nome", "name") %></th>
+        <th><%= sort_link("E-mail", "email") %></th>
+        <th>Telefone</th>
+        <th>Doc. Tipo</th>
+        <th>Documento</th>
+        <th>Quarto</th>
+        <th class="actions-col">Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @guests.each do |guest| %>
+        <tr>
+          <td><strong><%= guest.name %></strong></td>
+          <td class="text-muted"><%= guest.email %></td>
+          <td class="text-muted"><%= guest.phone %></td>
+          <td>
+            <% if guest.document_type.present? %>
+              <span class="badge"><%= guest.document_type.upcase %></span>
+            <% end %>
+          </td>
+          <td class="text-muted"><%= guest.document %></td>
+          <td>
+            <% room = guest.assigned_room %>
+            <% if room %>
+              <span class="badge badge-room">Quarto <%= room.number %></span>
+            <% else %>
+              <span class="text-muted">—</span>
+            <% end %>
+          </td>
+          <td class="actions">
+            <%= link_to "Editar", edit_hotel_reservation_guest_path(@hotel, @reservation, guest), class: "btn btn-sm" %>
+            <%= button_to "×", hotel_reservation_guest_path(@hotel, @reservation, guest), method: :delete,
+                class: "btn btn-sm btn-danger",
+                form: { data: { turbo_confirm: "Remover hóspede #{guest.name}?" } } %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+
+  <%= pagy_simple_nav(@pagy) %>
+<% else %>
+  <div class="empty-state">
+    <p>Nenhum hóspede encontrado.</p>
+    <%= link_to "Adicionar hóspede", new_hotel_reservation_guest_path(@hotel, @reservation), class: "btn btn-primary" %>
+  </div>
+<% end %>

@@ -1,0 +1,17 @@
+<% content_for :title, "Novo Hóspede — Reserva ##{@reservation.id}" %>
+
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">
+      <%= link_to "Hotéis", hotels_path %> ›
+      <%= link_to @hotel.name, @hotel %> ›
+      <%= link_to "Reservas", hotel_reservations_path(@hotel) %> ›
+      <%= link_to "##{@reservation.id}", hotel_reservation_path(@hotel, @reservation) %> › Novo Hóspede
+    </div>
+    <h1>Adicionar Hóspede</h1>
+  </div>
+</div>
+
+<div class="form-container">
+  <%= render "form", hotel: @hotel, reservation: @reservation, guest: @guest %>
+</div>
